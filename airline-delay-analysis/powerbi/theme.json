@@ -1,0 +1,28 @@
+{
+  "name": "Aviation Operations Executive Theme",
+  "dataColors": [
+    "#0F4C81",
+    "#E05A47",
+    "#2A9D8F",
+    "#E9C46A",
+    "#6C757D",
+    "#264653",
+    "#F4A261",
+    "#457B9D"
+  ],
+  "background": "#F7F9FC",
+  "foreground": "#1E293B",
+  "tableAccent": "#0F4C81",
+  "good": "#2A9D8F",
+  "neutral": "#E9C46A",
+  "bad": "#D62828",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#E2E8F0" } }, "radius": 8 }],
+        "title": [{ "fontColor": { "solid": { "color": "#0F172A" } }, "fontSize": 13, "bold": true }]
+      }
+    }
+  }
+}

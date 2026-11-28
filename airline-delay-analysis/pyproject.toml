@@ -1,0 +1,20 @@
+[project]
+name = "airline-delay-analysis"
+version = "1.0.0"
+description = "Industry-grade US Airline Delay and Cancellation Analysis using Python, Oracle SQL, and Power BI."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2.0",
+    "numpy>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "nbformat>=5.10.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,111 @@
+// =============================================================================
+// Power BI DAX Measures Library — Airline Delay & Cancellation Analysis
+// Table names: FACT_FLIGHTS, DIM_AIRLINE, DIM_AIRPORT, DIM_DATE, DIM_CANCELLATION_REASON
+// =============================================================================
+
+Total Scheduled Flights =
+COUNTROWS ( FACT_FLIGHTS )
+
+Completed Flights =
+CALCULATE (
+    COUNTROWS ( FACT_FLIGHTS ),
+    FACT_FLIGHTS[IS_OPERATED] = 1
+)
+
+Cancelled Flights =
+SUM ( FACT_FLIGHTS[CANCELLED] )
+
+Diverted Flights =
+SUM ( FACT_FLIGHTS[DIVERTED] )
+
+Cancellation Rate (%) =
+DIVIDE ( [Cancelled Flights], [Total Scheduled Flights], 0 )
+
+Diversion Rate (%) =
+DIVIDE ( [Diverted Flights], [Total Scheduled Flights], 0 )
+
+Avg Departure Delay (min) =
+CALCULATE (
+    AVERAGE ( FACT_FLIGHTS[DEPARTURE_DELAY] ),
+    FACT_FLIGHTS[CANCELLED] = 0
+)
+
+Avg Arrival Delay (min) =
+CALCULATE (
+    AVERAGE ( FACT_FLIGHTS[ARRIVAL_DELAY] ),
+    FACT_FLIGHTS[IS_OPERATED] = 1
+)
+
+Avg Positive Arrival Delay (min) =
+CALCULATE (
+    AVERAGE ( FACT_FLIGHTS[ARRIVAL_DELAY] ),
+    FACT_FLIGHTS[IS_OPERATED] = 1,
+    FACT_FLIGHTS[ARRIVAL_DELAY] > 0
+)
+
+On-Time Arrival Rate (OTP-15 %) =
+DIVIDE (
+    SUM ( FACT_FLIGHTS[IS_ONTIME_ARRIVAL_15] ),
+    [Completed Flights],
+    0
+)
+
+Severe Delay Flights (>60m) =
+CALCULATE (
+    COUNTROWS ( FACT_FLIGHTS ),
+    FACT_FLIGHTS[IS_OPERATED] = 1,
+    FACT_FLIGHTS[ARRIVAL_DELAY] > 60
+)
+
+Severe Delay Rate (>60m %) =
+DIVIDE ( [Severe Delay Flights (>60m)], [Completed Flights], 0 )
+
+Early Arrival Rate (%) =
+DIVIDE (
+    SUM ( FACT_FLIGHTS[IS_EARLY_ARRIVAL] ),
+    [Completed Flights],
+    0
+)
+
+Overnight Flight Share (%) =
+DIVIDE (
+    SUM ( FACT_FLIGHTS[IS_OVERNIGHT] ),
+    [Total Scheduled Flights],
+    0
+)
+
+// Delay Cause Attribution Minutes
+Total Airline Delay (min) = SUM ( FACT_FLIGHTS[AIRLINE_DELAY] )
+Total Late Aircraft Delay (min) = SUM ( FACT_FLIGHTS[LATE_AIRCRAFT_DELAY] )
+Total NAS Delay (min) = SUM ( FACT_FLIGHTS[AIR_SYSTEM_DELAY] )
+Total Weather Delay (min) = SUM ( FACT_FLIGHTS[WEATHER_DELAY] )
+Total Security Delay (min) = SUM ( FACT_FLIGHTS[SECURITY_DELAY] )
+
+// Route Ranking (for Top 5 Worst Routes visual, filtered to >= 20 flights)
+Route Delay Rank =
+VAR CurrentFlights = [Total Scheduled Flights]
+RETURN
+IF (
+    CurrentFlights >= 20,
+    RANKX (
+        FILTER (
+            ALLSELECTED ( FACT_FLIGHTS[ROUTE_CODE] ),
+            [Total Scheduled Flights] >= 20
+        ),
+        [Avg Arrival Delay (min)],
+        ,
+        DESC,
+        DENSE
+    ),
+    BLANK ()
+)
+
+// Month-over-Month Change in Avg Arrival Delay
+Prev Month Avg Arrival Delay =
+CALCULATE (
+    [Avg Arrival Delay (min)],
+    DATEADD ( DIM_DATE[FULL_DATE], -1, MONTH )
+)
+
+MoM Arrival Delay Delta (min) =
+[Avg Arrival Delay (min)] - [Prev Month Avg Arrival Delay]

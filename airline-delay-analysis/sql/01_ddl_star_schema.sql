@@ -1,0 +1,153 @@
+-- =============================================================================
+-- 01_ddl_star_schema.sql
+-- Oracle Database Star Schema DDL for Airline Delay & Cancellation Analysis
+-- Compatible with Oracle 19c / 21c / 23ai
+-- =============================================================================
+
+-- Clean teardown for idempotent re-execution
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE FACT_FLIGHTS CASCADE CONSTRAINTS PURGE';
+EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE DIM_CANCELLATION_REASON CASCADE CONSTRAINTS PURGE';
+EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE DIM_DATE CASCADE CONSTRAINTS PURGE';
+EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE DIM_AIRPORT CASCADE CONSTRAINTS PURGE';
+EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF;
+END;
+/
+
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE DIM_AIRLINE CASCADE CONSTRAINTS PURGE';
+EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF;
+END;
+/
+
+-- -----------------------------------------------------------------------------
+-- 1. Dimension: DIM_AIRLINE
+-- -----------------------------------------------------------------------------
+CREATE TABLE DIM_AIRLINE (
+    AIRLINE_CODE   VARCHAR2(10)  NOT NULL,
+    AIRLINE_NAME   VARCHAR2(100) NOT NULL,
+    CARRIER_TIER   VARCHAR2(30)  DEFAULT 'Commercial' NOT NULL,
+    CONSTRAINT PK_DIM_AIRLINE PRIMARY KEY (AIRLINE_CODE)
+);
+
+-- -----------------------------------------------------------------------------
+-- 2. Dimension: DIM_AIRPORT
+-- -----------------------------------------------------------------------------
+CREATE TABLE DIM_AIRPORT (
+    AIRPORT_CODE   VARCHAR2(10)  NOT NULL,
+    AIRPORT_NAME   VARCHAR2(150) NOT NULL,
+    CITY           VARCHAR2(80)  NOT NULL,
+    STATE          VARCHAR2(10)  NOT NULL,
+    COUNTRY        VARCHAR2(50)  DEFAULT 'USA' NOT NULL,
+    LATITUDE       NUMBER(9, 6),
+    LONGITUDE      NUMBER(9, 6),
+    CONSTRAINT PK_DIM_AIRPORT PRIMARY KEY (AIRPORT_CODE)
+);
+
+-- -----------------------------------------------------------------------------
+-- 3. Dimension: DIM_DATE
+-- -----------------------------------------------------------------------------
+CREATE TABLE DIM_DATE (
+    DATE_KEY       NUMBER(8)     NOT NULL,
+    FULL_DATE      DATE          NOT NULL,
+    YEAR           NUMBER(4)     NOT NULL,
+    QUARTER        NUMBER(1)     NOT NULL,
+    MONTH_NUM      NUMBER(2)     NOT NULL,
+    MONTH_NAME     VARCHAR2(15)  NOT NULL,
+    DAY_OF_MONTH   NUMBER(2)     NOT NULL,
+    DAY_OF_WEEK    NUMBER(1)     NOT NULL,
+    DAY_NAME       VARCHAR2(12)  NOT NULL,
+    IS_WEEKEND     NUMBER(1)     NOT NULL,
+    CONSTRAINT PK_DIM_DATE PRIMARY KEY (DATE_KEY),
+    CONSTRAINT CHK_DIM_DATE_MONTH CHECK (MONTH_NUM BETWEEN 1 AND 12),
+    CONSTRAINT CHK_DIM_DATE_WKND  CHECK (IS_WEEKEND IN (0, 1))
+);
+
+-- -----------------------------------------------------------------------------
+-- 4. Dimension: DIM_CANCELLATION_REASON
+-- -----------------------------------------------------------------------------
+CREATE TABLE DIM_CANCELLATION_REASON (
+    REASON_CODE    VARCHAR2(5)   NOT NULL,
+    REASON_DESC    VARCHAR2(50)  NOT NULL,
+    CONSTRAINT PK_DIM_CANCEL_REASON PRIMARY KEY (REASON_CODE)
+);
+
+-- -----------------------------------------------------------------------------
+-- 5. Fact Table: FACT_FLIGHTS
+--    Grain: One scheduled US domestic flight leg
+-- -----------------------------------------------------------------------------
+CREATE TABLE FACT_FLIGHTS (
+    FLIGHT_ID               NUMBER(12)    NOT NULL,
+    DATE_KEY                NUMBER(8)     NOT NULL,
+    AIRLINE_CODE            VARCHAR2(10)  NOT NULL,
+    ORIGIN_AIRPORT_CODE     VARCHAR2(10)  NOT NULL,
+    DEST_AIRPORT_CODE       VARCHAR2(10)  NOT NULL,
+    CANCELLATION_REASON     VARCHAR2(5)   DEFAULT 'NONE' NOT NULL,
+    ROUTE_CODE              VARCHAR2(20)  NOT NULL,
+    FLIGHT_NUMBER           NUMBER(6)     NOT NULL,
+    TAIL_NUMBER             VARCHAR2(12),
+    SCHEDULED_DEP_HHMM      VARCHAR2(5),
+    ACTUAL_DEP_HHMM         VARCHAR2(5),
+    SCHEDULED_ARR_HHMM      VARCHAR2(5),
+    ACTUAL_ARR_HHMM         VARCHAR2(5),
+    SCHEDULED_DEP_TS        TIMESTAMP(0),
+    ACTUAL_DEP_TS           TIMESTAMP(0),
+    SCHEDULED_ARR_TS        TIMESTAMP(0),
+    ACTUAL_ARR_TS           TIMESTAMP(0),
+    DEPARTURE_DELAY         NUMBER(7, 2),
+    ARRIVAL_DELAY           NUMBER(7, 2),
+    SCHEDULED_TIME          NUMBER(7, 2),
+    ELAPSED_TIME            NUMBER(7, 2),
+    AIR_TIME                NUMBER(7, 2),
+    TAXI_OUT                NUMBER(7, 2),
+    TAXI_IN                 NUMBER(7, 2),
+    DISTANCE_MILES          NUMBER(8, 2),
+    CANCELLED               NUMBER(1)     NOT NULL,
+    DIVERTED                NUMBER(1)     NOT NULL,
+    IS_OPERATED             NUMBER(1)     NOT NULL,
+    IS_OVERNIGHT            NUMBER(1)     NOT NULL,
+    IS_EARLY_DEPARTURE      NUMBER(1)     NOT NULL,
+    IS_EARLY_ARRIVAL        NUMBER(1)     NOT NULL,
+    IS_ONTIME_ARRIVAL_15    NUMBER(1)     NOT NULL,
+    AIR_SYSTEM_DELAY        NUMBER(7, 2),
+    SECURITY_DELAY          NUMBER(7, 2),
+    AIRLINE_DELAY           NUMBER(7, 2),
+    LATE_AIRCRAFT_DELAY     NUMBER(7, 2),
+    WEATHER_DELAY           NUMBER(7, 2),
+    DELAY_SEVERITY_BUCKET   VARCHAR2(25)  NOT NULL,
+    CONSTRAINT PK_FACT_FLIGHTS       PRIMARY KEY (FLIGHT_ID),
+    CONSTRAINT FK_FACT_DATE          FOREIGN KEY (DATE_KEY)            REFERENCES DIM_DATE (DATE_KEY),
+    CONSTRAINT FK_FACT_AIRLINE       FOREIGN KEY (AIRLINE_CODE)        REFERENCES DIM_AIRLINE (AIRLINE_CODE),
+    CONSTRAINT FK_FACT_ORIGIN        FOREIGN KEY (ORIGIN_AIRPORT_CODE) REFERENCES DIM_AIRPORT (AIRPORT_CODE),
+    CONSTRAINT FK_FACT_DEST          FOREIGN KEY (DEST_AIRPORT_CODE)   REFERENCES DIM_AIRPORT (AIRPORT_CODE),
+    CONSTRAINT FK_FACT_CANCEL_REASON FOREIGN KEY (CANCELLATION_REASON) REFERENCES DIM_CANCELLATION_REASON (REASON_CODE),
+    CONSTRAINT CHK_FACT_CANCEL_FLAG  CHECK (CANCELLED IN (0, 1)),
+    CONSTRAINT CHK_FACT_DIVERT_FLAG  CHECK (DIVERTED IN (0, 1)),
+    CONSTRAINT CHK_FACT_OPER_FLAG    CHECK (IS_OPERATED IN (0, 1)),
+    CONSTRAINT CHK_FACT_NIGHT_FLAG   CHECK (IS_OVERNIGHT IN (0, 1)),
+    CONSTRAINT CHK_FACT_CANCEL_NULLS CHECK (
+        CANCELLED = 0 OR (DEPARTURE_DELAY IS NULL AND ARRIVAL_DELAY IS NULL AND ELAPSED_TIME IS NULL)
+    )
+);
+
+-- Performance indexes for airline, airport, month, and route aggregations
+CREATE INDEX IDX_FACT_AIRLINE_DATE   ON FACT_FLIGHTS (AIRLINE_CODE, DATE_KEY);
+CREATE INDEX IDX_FACT_ORIGIN_AIRPORT ON FACT_FLIGHTS (ORIGIN_AIRPORT_CODE, CANCELLED);
+CREATE INDEX IDX_FACT_DEST_AIRPORT   ON FACT_FLIGHTS (DEST_AIRPORT_CODE, CANCELLED);
+CREATE INDEX IDX_FACT_ROUTE          ON FACT_FLIGHTS (ROUTE_CODE);
+CREATE INDEX IDX_FACT_DATE_KEY       ON FACT_FLIGHTS (DATE_KEY);

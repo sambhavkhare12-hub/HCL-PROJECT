@@ -1,0 +1,7 @@
+REASON_CODE,REASON_DESC
+A,Carrier / Airline
+B,Weather
+C,National Air System (NAS)
+D,Security
+U,Unspecified
+NONE,Not Cancelled

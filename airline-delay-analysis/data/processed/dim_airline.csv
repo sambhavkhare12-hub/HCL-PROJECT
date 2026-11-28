@@ -1,0 +1,9 @@
+AIRLINE_CODE,AIRLINE_NAME,CARRIER_TIER
+AA,American Airlines Inc.,Legacy
+DL,Delta Air Lines Inc.,Legacy
+UA,United Air Lines Inc.,Legacy
+WN,Southwest Airlines Co.,Low-Cost
+B6,JetBlue Airways,Low-Cost
+AS,Alaska Airlines Inc.,Regional/Full
+NK,Spirit Air Lines,Ultra Low-Cost
+F9,Frontier Airlines Inc.,Ultra Low-Cost

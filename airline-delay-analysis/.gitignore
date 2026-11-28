@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environment & IDE
+.env
+.vscode/
+.idea/
+*.log
+
+# Large raw data (keep sample/generated small datasets if tracked, ignore huge Kaggle dumps)
+data/raw/flights.csv
+*.pbix.bak

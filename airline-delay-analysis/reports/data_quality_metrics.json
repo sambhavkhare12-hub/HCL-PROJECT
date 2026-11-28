@@ -1,0 +1,15 @@
+{
+  "raw_row_count": 12025,
+  "duplicates_removed": 25,
+  "invalid_ref_rows_quarantined": 4,
+  "cancelled_rows_total": 378,
+  "cancelled_rows_repaired": 5,
+  "diverted_rows_total": 44,
+  "overnight_flights_detected": 2521,
+  "midnight_rollover_delays_repaired": 4,
+  "hhmm_2400_normalized": 3,
+  "negative_departure_delays": 1677,
+  "negative_arrival_delays": 2454,
+  "outlier_delays_nullified": 6,
+  "cleaned_row_count": 11996
+}
